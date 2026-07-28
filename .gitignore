@@ -17,6 +17,7 @@ captures/
 .android/
 .tools/
 .cache/
+.kotlin/
 
 # Kotlin / Java
 *.class
