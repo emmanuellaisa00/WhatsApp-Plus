@@ -14,7 +14,7 @@ permissions:
   security-events: write
 
 jobs:
-  analyze:
+  analyze-android:
     name: Analyze Kotlin / Java
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -27,12 +27,27 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
-      - name: Initialize CodeQL
+      - name: Initialize CodeQL for Android
         uses: github/codeql-action/init@e4fba868fa4b1b91e1fdab776edc8cfbe6e9fb81 # v4
         with:
-          languages: java-kotlin, javascript-typescript
+          languages: java-kotlin
           build-mode: manual
       - name: Build debug app
         run: ./gradlew --no-daemon :app:assembleDebug
-      - name: Analyze
+      - name: Analyze Android source
+        uses: github/codeql-action/analyze@e4fba868fa4b1b91e1fdab776edc8cfbe6e9fb81 # v4
+
+  analyze-backend:
+    name: Analyze Business backend JavaScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Initialize CodeQL for backend
+        uses: github/codeql-action/init@e4fba868fa4b1b91e1fdab776edc8cfbe6e9fb81 # v4
+        with:
+          languages: javascript-typescript
+          build-mode: none
+      - name: Analyze backend source
         uses: github/codeql-action/analyze@e4fba868fa4b1b91e1fdab776edc8cfbe6e9fb81 # v4
