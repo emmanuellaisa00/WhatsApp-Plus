@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -24,9 +25,10 @@ class CompanionNotificationManager @Inject constructor(@ApplicationContext priva
         val openApp = PendingIntent.getActivity(
             context,
             notificationId,
-            Intent(context, MainActivity::class.java).apply {
+            Intent().apply {
                 // Explicit component and package prevent another app receiving this PendingIntent.
-                setPackage(context.packageName)
+                component = ComponentName(context, MainActivity::class.java)
+                `package` = context.packageName
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             },
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
