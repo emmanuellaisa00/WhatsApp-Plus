@@ -27,9 +27,10 @@ A premium Kotlin/Jetpack Compose Android shell around **the unmodified official*
 - Logout removes WebView cookies and WebStorage only for the companion. It never signs the user out of WhatsApp on their phone.
 
 ### Privacy and local data
-- `EncryptedSharedPreferences` for sensitive companion metadata; DataStore for normal preferences; Room for download records; Hilt, ViewModels, coroutines, Flow and repository boundaries.
-- App lock through AndroidX BiometricPrompt, supporting strong biometrics (including supported face unlock) or the device’s PIN/pattern/password.
-- App-level options for Recents protection, thumbnail hiding, private download folder, screen-shot blocking, notification preference, and logout cookie clearing.
+- Android Keystore-backed encrypted preferences for sensitive companion metadata; SQLCipher-encrypted Room storage for download records; DataStore for normal preferences; Hilt, ViewModels, coroutines, Flow and repository boundaries.
+- App lock through AndroidX BiometricPrompt, supporting strong biometrics (including supported face unlock) or the device’s PIN/pattern/password. The lock control is unavailable unless the device has secure authentication enrolled.
+- App-level options for Recents protection, thumbnail hiding, gallery suppression through `.nomedia`, private download deletion, screen-shot blocking, notification preference, and logout cleanup of WebView cookies, WebStorage, cache, form data and history.
+- A native Privacy & storage report identifies encrypted records, local usage, cache use, and gallery exposure without exposing cookie values.
 - `FLAG_SECURE` protects screenshots when chosen, and Android 13+ uses `setRecentsScreenshotEnabled(false)` for Recents protection.
 - No analytics SDK is included. Backups are disabled and cleartext networking is prohibited.
 
@@ -55,13 +56,13 @@ Use the direct `.apk` published on the project’s **Releases** page. Do **not**
 - Requires Android 13 (API 33) or newer.
 - Permit your browser or file manager to install unknown apps when Android asks.
 - If Android reports **“There was a problem parsing the package”**, download the APK again, ensure the filename ends in `.apk` rather than `.zip`, and check the device is running Android 13+.
-- If Android says an existing app conflicts with the signature, uninstall the earlier build before installing this debug-signed build.
+- Releases from v0.2.0 onward use the project’s persistent production signing key. If upgrading from an older debug-signed build, uninstall that old build once before installing the production-signed release.
 
 See [INSTALL.md](INSTALL.md) for full troubleshooting.
 
 ## Continuous integration
 
-`.github/workflows/android.yml` builds every push and pull request to `main` on GitHub Actions. It validates the Gradle wrapper, uses Temurin JDK 17, runs `:app:assembleDebug`, then verifies the APK ZIP integrity and Android signing scheme before uploading the generated debug APK as a 14-day workflow artifact. No signing key or repository secret is required for this debug build.
+`.github/workflows/android.yml` validates the Gradle wrapper, pins action revisions, uses Temurin JDK 17, builds and verifies the debug APK on every push and pull request, and builds a persistent-key **production-signed release APK** only on trusted pushes to `main`. It verifies ZIP integrity, Android signatures, and writes a SHA-256 file. Dependabot and a scheduled CodeQL Kotlin/Java analysis workflow are also configured.
 
 ## Architecture
 

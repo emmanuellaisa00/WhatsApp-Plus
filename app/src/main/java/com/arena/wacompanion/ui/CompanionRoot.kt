@@ -135,6 +135,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.arena.wacompanion.BuildConfig
 import com.arena.wacompanion.data.AppSettings
 import com.arena.wacompanion.data.SessionState
 import com.arena.wacompanion.data.local.DownloadEntity
@@ -322,7 +323,7 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
         icon = { Icon(Icons.Outlined.Security, null) },
         title = { Text("Log out of WhatsApp Web?") },
         text = { Text("This removes WhatsApp Web cookies held by this companion. It does not affect WhatsApp on your phone.") },
-        confirmButton = { TextButton(onClick = { clearOfficialWebSession { appViewModel.clearSession(); showLogoutConfirm = false; tab = AppTab.CHATS; reloadNonce++ } }) { Text("Log out") } },
+        confirmButton = { TextButton(onClick = { clearOfficialWebSession(context) { appViewModel.clearSession(); showLogoutConfirm = false; tab = AppTab.CHATS; reloadNonce++ } }) { Text("Log out") } },
         dismissButton = { TextButton(onClick = { showLogoutConfirm = false }) { Text("Cancel") } }
     )
 }
@@ -430,6 +431,8 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
 
 @Composable private fun SettingsScreen(settings: AppSettings, vm: AppViewModel, onLogout: () -> Unit) {
     var themeDialog by rememberSaveable { mutableStateOf(false) }
+    var privacyReportDialog by rememberSaveable { mutableStateOf(false) }
+    val privacyReport by vm.privacyReport.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         vm.setNotifications(granted)
@@ -442,6 +445,9 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
             vm.setNotifications(enabled)
         }
     }
+    val appLockAvailable = BiometricManager.from(context).canAuthenticate(
+        BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+    ) == BiometricManager.BIOMETRIC_SUCCESS
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold); Text("Fine-tune your companion", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { SettingHeader("Appearance") }
@@ -450,22 +456,50 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
         item { SwitchRow("Compact mode", "Denser controls for smaller screens", Icons.Outlined.Tune, settings.compactMode, vm::setCompactMode) }
         item { SwitchRow("Reduce motion", "Minimise non-essential motion", Icons.Outlined.Bolt, settings.reduceMotion, vm::setReduceMotion) }
         item { SettingHeader("Privacy") }
-        item { SwitchRow("App lock", "Biometric or device PIN when returning", Icons.Outlined.Lock, settings.appLock, vm::setAppLock) }
-        item { PreferenceRow("Auto lock", "After ${settings.autoLockMinutes} minutes", Icons.Outlined.Lock, onClick = { vm.setAutoLock(if (settings.autoLockMinutes == 5) 1 else 5) }) }
+        if (appLockAvailable) {
+            item { SwitchRow("App lock", "Biometric or device PIN when returning", Icons.Outlined.Lock, settings.appLock, vm::setAppLock) }
+            item { PreferenceRow("Auto lock", "After ${settings.autoLockMinutes} minutes", Icons.Outlined.Lock, onClick = { vm.setAutoLock(if (settings.autoLockMinutes == 5) 1 else 5) }) }
+        } else {
+            item { PreferenceRow("App lock unavailable", "Set a device PIN, pattern, password, or strong biometric first", Icons.Outlined.Lock, onClick = { context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) }) }
+        }
         item { SwitchRow("Blur in Recents", "Protects preview while switching apps", Icons.Outlined.PrivacyTip, settings.hideRecents, vm::setHideRecents) }
         item { SwitchRow("Blur media thumbnails", "Hide local media previews", Icons.Outlined.Image, settings.blurMedia, vm::setBlurMedia) }
         item { SwitchRow("Hide downloads from gallery", "Store in companion-only folder", Icons.Outlined.FolderOpen, settings.hideDownloadsFromGallery, vm::setHideGallery) }
         item { SwitchRow("Block screenshots", "Uses Android secure screen protection", Icons.Outlined.Security, settings.blockScreenshots, vm::setBlockScreenshots) }
         item { SettingHeader("Downloads & notifications") }
         item { SwitchRow("Download notifications", "Uses a Companion notification channel and branded icon", Icons.Outlined.Download, settings.notifications, setDownloadNotifications) }
-        item { PreferenceRow("Storage report", "View cache, cookies and permissions", Icons.Outlined.Storage, {}) }
+        item { PreferenceRow("Privacy & storage report", "Encrypted records, local files, cache and gallery visibility", Icons.Outlined.Storage, { vm.refreshPrivacyReport(); privacyReportDialog = true }) }
         item { SettingHeader("Session") }
         item { PreferenceRow("Clear cache & cookies", "Log out from this companion", Icons.Outlined.DeleteOutline, onLogout, destructive = true) }
         item { SettingHeader("About") }
-        item { PreferenceRow("Companion for WhatsApp Web", "Version 1.0.0 · Open-source notices", Icons.Outlined.Info, {}) }
+        item { PreferenceRow("Companion for WhatsApp Web", "Version ${BuildConfig.VERSION_NAME} · Open-source notices", Icons.Outlined.Info, {}) }
         item { Spacer(Modifier.height(30.dp)) }
     }
     if (themeDialog) AlertDialog(onDismissRequest = { themeDialog = false }, title = { Text("Theme") }, text = { Column { ThemeMode.entries.forEach { mode -> ListItem(modifier = Modifier.clickable { vm.setTheme(mode); themeDialog = false }, headlineContent = { Text(mode.name.lowercase().replaceFirstChar { it.uppercase() }) }, trailingContent = { if (settings.themeMode == mode) Icon(Icons.Outlined.ChevronRight, null) }) } } }, confirmButton = { TextButton(onClick = { themeDialog = false }) { Text("Close") } })
+    if (privacyReportDialog) AlertDialog(
+        onDismissRequest = { privacyReportDialog = false },
+        title = { Text("Privacy & storage report") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val report = privacyReport
+                if (report == null) Text("Calculating local storage…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else {
+                    ReportLine("Download records", "${report.downloadRecords} · encrypted at rest")
+                    ReportLine("Native cache", formatBytes(report.cacheBytes))
+                    ReportLine("Private app files", formatBytes(report.privateFilesBytes))
+                    ReportLine("Private downloads", formatBytes(report.downloadBytes))
+                    ReportLine("Gallery exposure", if (report.galleryHidden) "Blocked with .nomedia" else "Allowed by your setting")
+                    Text("WhatsApp Web cookies remain in Android WebView’s private profile. Log out to clear cookies, WebStorage, cache, history and form data.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { privacyReportDialog = false }) { Text("Close") } }
+    )
+}
+
+@Composable private fun ReportLine(label: String, value: String) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+    Text(label, style = MaterialTheme.typography.bodyMedium)
+    Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
 }
 
 @Composable private fun SettingHeader(name: String) { Text(name, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(top = 24.dp, bottom = 6.dp)) }

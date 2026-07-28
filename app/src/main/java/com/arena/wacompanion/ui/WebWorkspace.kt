@@ -360,10 +360,17 @@ private fun openExternalUrl(context: Context, uri: Uri) {
 }
 
 /** Clears only this WebView profile's local state; it cannot affect WhatsApp installed on the phone. */
-fun clearOfficialWebSession(onCleared: () -> Unit) {
+fun clearOfficialWebSession(context: Context, onCleared: () -> Unit) {
     CookieManager.getInstance().removeAllCookies {
         CookieManager.getInstance().flush()
         WebStorage.getInstance().deleteAllData()
+        // HTTP cache, form state, and history are separate from cookies and WebStorage.
+        WebView(context.applicationContext).apply {
+            clearCache(true)
+            clearHistory()
+            clearFormData()
+            destroy()
+        }
         onCleared()
     }
 }

@@ -14,8 +14,8 @@ android {
         applicationId = "com.arena.wacompanion"
         minSdk = 33
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.1.4"
+        versionCode = 6
+        versionName = "0.2.0"
         multiDexEnabled = true
     }
 
@@ -25,10 +25,26 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     packaging {
-        // A single universal APK is easier to sideload; compressed DEX avoids a large APK
-        // while remaining fully supported on Android 13+.
+        // One compact universal APK; compressed DEX remains fully supported on Android 13+.
         dex { useLegacyPackaging = true }
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+    signingConfigs {
+        create("release") {
+            // The protected CI environment supplies these values. No signing material is tracked.
+            System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }?.let { storeFile = file(it) }
+            storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+            keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+        }
+    }
+    buildTypes {
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfig = signingConfigs.getByName("release")
+        }
     }
 }
 
@@ -55,6 +71,9 @@ dependencies {
 
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
+    // SQLCipher encrypts the complete Room database. The key is Android Keystore protected.
+    implementation("net.zetetic:android-database-sqlcipher:4.5.6")
+    implementation("androidx.sqlite:sqlite-ktx:2.4.0")
     ksp("androidx.room:room-compiler:2.6.1")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")

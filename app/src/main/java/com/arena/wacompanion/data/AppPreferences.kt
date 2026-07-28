@@ -31,7 +31,7 @@ data class AppSettings(
     val hideDownloadsFromGallery: Boolean = true,
     val clearOnLogout: Boolean = true,
     val blockScreenshots: Boolean = false,
-    val notifications: Boolean = true
+    val notifications: Boolean = false
 )
 
 @Singleton
