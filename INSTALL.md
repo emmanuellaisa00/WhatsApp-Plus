@@ -4,13 +4,14 @@
 
 1. Open the repository’s **Releases** page in a browser.
 2. Download the asset whose name ends in `.apk`, for example
-   `WaCompanion-v0.1.2-debug.apk`.
+   `WaCompanion-v0.1.3-android13-debug.apk`.
 3. Open that downloaded `.apk` from Android’s Downloads app or file manager.
 4. When prompted, allow that browser or file manager to **install unknown apps**,
    then proceed with installation.
 
-The debug APK is signed and can be sideloaded. It requires **Android 6.0 / API 23
-or newer**.
+The debug APK is signed and can be sideloaded. It requires **Android 13 / API 33
+or newer**. It is a single universal APK containing ARM64, ARM32, x86, and x86_64
+native-library variants, so no split-APK installer is needed.
 
 ## Do not install the workflow artifact ZIP
 
