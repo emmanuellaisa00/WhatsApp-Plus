@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.arena.wacompanion.data.AppPreferences
 import com.arena.wacompanion.data.AppSettings
 import com.arena.wacompanion.data.DownloadRepository
+import com.arena.wacompanion.data.MessagingMode
 import com.arena.wacompanion.data.PrivacyStorageReport
 import com.arena.wacompanion.data.SessionStore
 import com.arena.wacompanion.data.StoragePrivacyManager
@@ -37,6 +38,7 @@ class AppViewModel @Inject constructor(
     val privacyReport = _privacyReport.asStateFlow()
 
     fun finishOnboarding() = viewModelScope.launch { preferences.setOnboardingComplete(true) }
+    fun setMessagingMode(value: MessagingMode) = viewModelScope.launch { preferences.setMessagingMode(value) }
     fun setTheme(value: ThemeMode) = viewModelScope.launch { preferences.setTheme(value) }
     fun setDynamicColor(value: Boolean) = viewModelScope.launch { preferences.setDynamicColor(value) }
     fun setCompactMode(value: Boolean) = viewModelScope.launch { preferences.setCompactMode(value) }

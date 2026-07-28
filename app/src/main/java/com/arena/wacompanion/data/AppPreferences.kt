@@ -18,8 +18,11 @@ import javax.inject.Singleton
 
 private val Context.settingsDataStore by preferencesDataStore(name = "companion_settings")
 
+enum class MessagingMode { PERSONAL_WEB, BUSINESS_INBOX }
+
 data class AppSettings(
     val onboardingComplete: Boolean = false,
+    val messagingMode: MessagingMode = MessagingMode.PERSONAL_WEB,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
     val compactMode: Boolean = false,
@@ -38,6 +41,7 @@ data class AppSettings(
 class AppPreferences @Inject constructor(@ApplicationContext private val context: Context) {
     private object Keys {
         val onboarded = booleanPreferencesKey("onboarded")
+        val messagingMode = stringPreferencesKey("messaging_mode")
         val theme = stringPreferencesKey("theme")
         val dynamic = booleanPreferencesKey("dynamic")
         val compact = booleanPreferencesKey("compact")
@@ -55,6 +59,7 @@ class AppPreferences @Inject constructor(@ApplicationContext private val context
     val settings: Flow<AppSettings> = context.settingsDataStore.data.catch { emit(emptyPreferences()) }.map { p ->
         AppSettings(
             onboardingComplete = p[Keys.onboarded] ?: false,
+            messagingMode = runCatching { MessagingMode.valueOf(p[Keys.messagingMode] ?: MessagingMode.PERSONAL_WEB.name) }.getOrDefault(MessagingMode.PERSONAL_WEB),
             themeMode = runCatching { ThemeMode.valueOf(p[Keys.theme] ?: ThemeMode.SYSTEM.name) }.getOrDefault(ThemeMode.SYSTEM),
             dynamicColor = p[Keys.dynamic] ?: true,
             compactMode = p[Keys.compact] ?: false,
@@ -72,6 +77,7 @@ class AppPreferences @Inject constructor(@ApplicationContext private val context
     }
 
     suspend fun setOnboardingComplete(value: Boolean) = context.settingsDataStore.edit { it[Keys.onboarded] = value }
+    suspend fun setMessagingMode(value: MessagingMode) = context.settingsDataStore.edit { it[Keys.messagingMode] = value.name }
     suspend fun setTheme(value: ThemeMode) = context.settingsDataStore.edit { it[Keys.theme] = value.name }
     suspend fun setDynamicColor(value: Boolean) = context.settingsDataStore.edit { it[Keys.dynamic] = value }
     suspend fun setCompactMode(value: Boolean) = context.settingsDataStore.edit { it[Keys.compact] = value }

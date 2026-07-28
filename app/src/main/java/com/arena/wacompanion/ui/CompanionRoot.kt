@@ -137,6 +137,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.arena.wacompanion.BuildConfig
 import com.arena.wacompanion.data.AppSettings
+import com.arena.wacompanion.data.MessagingMode
 import com.arena.wacompanion.data.SessionState
 import com.arena.wacompanion.data.local.DownloadEntity
 import com.arena.wacompanion.data.local.DownloadStatus
@@ -285,7 +286,7 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
     ) {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            topBar = { AppTopBar(tab, onMenu = { scope.launch { drawerState.open() } }, onSearch = { showSearch = true }) },
+            topBar = { AppTopBar(tab, settings.messagingMode, onMenu = { scope.launch { drawerState.open() } }, onSearch = { showSearch = true }) },
             bottomBar = { CompanionBottomBar(tab) { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); tab = it } },
             floatingActionButton = { if (tab != AppTab.SETTINGS) ExtendedFloatingActionButton(onClick = { quickActions = true }, icon = { Icon(Icons.Outlined.Add, null) }, text = { Text("Quick actions") }) },
             snackbarHost = { SnackbarHost(snackbars) }
@@ -293,7 +294,11 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
             AnimatedContent(targetState = tab, modifier = Modifier.padding(padding), label = "tab") { selected ->
                 when (selected) {
                     AppTab.HOME -> HomeScreen(session, downloads, settings, onOpenChats = { tab = AppTab.CHATS }, onOpenDownloads = { tab = AppTab.DOWNLOADS })
-                    AppTab.CHATS -> WebWorkspace(reloadNonce, onWebVisited = appViewModel::markWebVisited, onSynced = appViewModel::markSynced)
+                    AppTab.CHATS -> if (settings.messagingMode == MessagingMode.PERSONAL_WEB) {
+                        WebWorkspace(reloadNonce, onWebVisited = appViewModel::markWebVisited, onSynced = appViewModel::markSynced)
+                    } else {
+                        BusinessInboxScreen(onUsePersonalCompanion = { appViewModel.setMessagingMode(MessagingMode.PERSONAL_WEB) })
+                    }
                     AppTab.MEDIA -> MediaGalleryScreen(settings.blurMedia, downloads)
                     AppTab.DOWNLOADS -> DownloadsScreen(downloads, appViewModel::cancelDownload, appViewModel::deleteDownload, appViewModel::refreshDownload)
                     AppTab.SETTINGS -> SettingsScreen(settings, appViewModel, onLogout = { showLogoutConfirm = true })
@@ -329,9 +334,9 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
-@Composable private fun AppTopBar(tab: AppTab, onMenu: () -> Unit, onSearch: () -> Unit) {
+@Composable private fun AppTopBar(tab: AppTab, messagingMode: MessagingMode, onMenu: () -> Unit, onSearch: () -> Unit) {
     CenterAlignedTopAppBar(
-        title = { Text(if (tab == AppTab.CHATS) "WhatsApp Web" else tab.label, fontWeight = FontWeight.SemiBold) },
+        title = { Text(if (tab == AppTab.CHATS) if (messagingMode == MessagingMode.PERSONAL_WEB) "WhatsApp Web" else "Business Inbox" else tab.label, fontWeight = FontWeight.SemiBold) },
         navigationIcon = { IconButton(onClick = onMenu) { Icon(Icons.Outlined.Menu, "Open navigation") } },
         actions = { IconButton(onClick = onSearch) { Icon(Icons.Outlined.Search, "Search") } },
         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = Color.Transparent)
@@ -375,7 +380,7 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
 @Composable private fun HomeScreen(session: SessionState, downloads: List<DownloadEntity>, settings: AppSettings, onOpenChats: () -> Unit, onOpenDownloads: () -> Unit) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Good to see you", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold); Text("Your workspace at a glance", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        item { ConnectionHero(session, onOpenChats) }
+        item { ConnectionHero(session, settings.messagingMode, onOpenChats) }
         item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) { StatCard("Unread", "Open web", Icons.Outlined.ChatBubbleOutline, Modifier.weight(1f)); StatCard("Storage", "${downloads.size} files", Icons.Outlined.Storage, Modifier.weight(1f)) } }
         item { SectionTitle("Quick shortcuts") }
         item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) { Shortcut("Open chats", Icons.Outlined.ChatBubbleOutline, onOpenChats, Modifier.weight(1f)); Shortcut("Downloads", Icons.Outlined.Download, onOpenDownloads, Modifier.weight(1f)); Shortcut("Refresh", Icons.Outlined.Refresh, onOpenChats, Modifier.weight(1f)) } }
@@ -388,10 +393,15 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
     }
 }
 
-@Composable private fun ConnectionHero(session: SessionState, onOpen: () -> Unit) = Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), shape = RoundedCornerShape(24.dp)) {
+@Composable private fun ConnectionHero(session: SessionState, mode: MessagingMode, onOpen: () -> Unit) = Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), shape = RoundedCornerShape(24.dp)) {
     Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) { Icon(Icons.Outlined.Language, null, Modifier.padding(13.dp), tint = MaterialTheme.colorScheme.onPrimary) }
-        Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { Text(if (session.hasVisitedWeb) "Web workspace ready" else "Link your phone", fontWeight = FontWeight.SemiBold); Text(if (session.lastSync != null) "Last activity ${formatTime(session.lastSync)}" else "Open WhatsApp Web to scan QR or link with phone number", style = MaterialTheme.typography.bodySmall) }
+        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) { Icon(if (mode == MessagingMode.PERSONAL_WEB) Icons.Outlined.Language else Icons.Outlined.AccountCircle, null, Modifier.padding(13.dp), tint = MaterialTheme.colorScheme.onPrimary) }
+        Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) {
+            val title = if (mode == MessagingMode.PERSONAL_WEB) if (session.hasVisitedWeb) "Web workspace ready" else "Link your phone" else "Business Inbox setup"
+            val detail = if (mode == MessagingMode.PERSONAL_WEB) if (session.lastSync != null) "Last activity ${formatTime(session.lastSync)}" else "Open WhatsApp Web to scan QR or link with phone number" else "Configure the separate secure Business Cloud API backend to activate this native mode"
+            Text(title, fontWeight = FontWeight.SemiBold)
+            Text(detail, style = MaterialTheme.typography.bodySmall)
+        }
         FilledTonalButton(onClick = onOpen) { Text("Open") }
     }
 }
@@ -431,6 +441,7 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
 
 @Composable private fun SettingsScreen(settings: AppSettings, vm: AppViewModel, onLogout: () -> Unit) {
     var themeDialog by rememberSaveable { mutableStateOf(false) }
+    var modeDialog by rememberSaveable { mutableStateOf(false) }
     var privacyReportDialog by rememberSaveable { mutableStateOf(false) }
     val privacyReport by vm.privacyReport.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -450,6 +461,8 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
     ) == BiometricManager.BIOMETRIC_SUCCESS
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold); Text("Fine-tune your companion", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { SettingHeader("Messaging") }
+        item { PreferenceRow("Messaging mode", if (settings.messagingMode == MessagingMode.PERSONAL_WEB) "Personal Web Companion" else "Business Inbox", Icons.Outlined.Language, onClick = { modeDialog = true }) }
         item { SettingHeader("Appearance") }
         item { PreferenceRow("Theme", settings.themeMode.name.lowercase().replaceFirstChar { it.uppercase() }, Icons.Outlined.Palette, onClick = { themeDialog = true }) }
         item { SwitchRow("Material You", "Use colours from your wallpaper", Icons.Outlined.AutoAwesome, settings.dynamicColor, vm::setDynamicColor) }
@@ -476,6 +489,27 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
         item { Spacer(Modifier.height(30.dp)) }
     }
     if (themeDialog) AlertDialog(onDismissRequest = { themeDialog = false }, title = { Text("Theme") }, text = { Column { ThemeMode.entries.forEach { mode -> ListItem(modifier = Modifier.clickable { vm.setTheme(mode); themeDialog = false }, headlineContent = { Text(mode.name.lowercase().replaceFirstChar { it.uppercase() }) }, trailingContent = { if (settings.themeMode == mode) Icon(Icons.Outlined.ChevronRight, null) }) } } }, confirmButton = { TextButton(onClick = { themeDialog = false }) { Text("Close") } })
+    if (modeDialog) AlertDialog(
+        onDismissRequest = { modeDialog = false },
+        title = { Text("Messaging mode") },
+        text = {
+            Column {
+                ListItem(
+                    modifier = Modifier.clickable { vm.setMessagingMode(MessagingMode.PERSONAL_WEB); modeDialog = false },
+                    headlineContent = { Text("Personal Web Companion") },
+                    supportingContent = { Text("Official QR or phone-number linking. Chats remain on the official WhatsApp Web surface.") },
+                    trailingContent = { if (settings.messagingMode == MessagingMode.PERSONAL_WEB) Icon(Icons.Outlined.ChevronRight, null) }
+                )
+                ListItem(
+                    modifier = Modifier.clickable { vm.setMessagingMode(MessagingMode.BUSINESS_INBOX); modeDialog = false },
+                    headlineContent = { Text("Business Inbox") },
+                    supportingContent = { Text("Native inbox for a separately configured WhatsApp Business Cloud API backend. It cannot access personal linked chats.") },
+                    trailingContent = { if (settings.messagingMode == MessagingMode.BUSINESS_INBOX) Icon(Icons.Outlined.ChevronRight, null) }
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = { modeDialog = false }) { Text("Close") } }
+    )
     if (privacyReportDialog) AlertDialog(
         onDismissRequest = { privacyReportDialog = false },
         title = { Text("Privacy & storage report") },

@@ -1,0 +1,12 @@
+services:
+  business-backend:
+    build: .
+    env_file: .env
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    volumes:
+      - business-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  business-data:

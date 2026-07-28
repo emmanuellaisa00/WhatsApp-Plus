@@ -18,6 +18,7 @@ A premium Kotlin/Jetpack Compose Android shell around **the unmodified official*
 - Welcome/onboarding and in-app linking guide for both official WhatsApp Web methods: **Scan QR** and **Link with phone number**. The companion does not recreate either process—it keeps the official page unmodified. For number linking, the user selects *Link with phone number* on the official page, then confirms the eight-character code from their primary WhatsApp app via *Linked devices*. No phone number or linking code enters companion storage.
 - Home dashboard with web-workspace state, last activity, download/storage summaries, shortcuts, and device-care status.
 - Native Downloads and Media tabs backed by Room. The downloads tab has search, type filters, state/progress rows, cancellation and local-record deletion. Android's system `DownloadManager` owns transfers and its standard notification.
+- Two explicitly separate messaging modes: **Personal Web Companion** for an official linked-device WebView session, and **Business Inbox** for a separately configured official WhatsApp Business Cloud API backend. Business mode never receives personal WebView cookies, QR codes, or linked chats.
 
 ### Secure official WebView
 - `WebWorkspace.kt` embeds only the official HTTPS WhatsApp domains; other top-level links move to the user’s browser.
@@ -33,6 +34,10 @@ A premium Kotlin/Jetpack Compose Android shell around **the unmodified official*
 - A native Privacy & storage report identifies encrypted records, local usage, cache use, and gallery exposure without exposing cookie values.
 - `FLAG_SECURE` protects screenshots when chosen, and Android 13+ uses `setRecentsScreenshotEnabled(false)` for Recents protection.
 - No analytics SDK is included. Backups are disabled and cleartext networking is prohibited.
+
+## Optional Business Cloud API backend
+
+`business-backend/` is a dependency-free Node 22 server starter for the official WhatsApp Business Cloud API. It validates Meta webhook signatures, encrypts retained normalized business records, and keeps Meta access tokens on the server. It requires a Meta Business portfolio, WABA, business phone number, HTTPS webhook, and server secrets before it can exchange real business messages. It cannot connect to a user’s QR- or phone-number-linked personal WhatsApp account. See [`business-backend/README.md`](business-backend/README.md).
 
 ## Build
 
