@@ -6,7 +6,7 @@ A premium Kotlin/Jetpack Compose Android shell around **the unmodified official*
 
 ## Included deliverables
 
-- `WaCompanion-debug.apk` — debug APK built from this source (SHA-256: `182a06c6a53a4bafb547b14c7cf51a1669ce522fda42c0f279b33d92d546cafe`)
+- `WaCompanion-debug.apk` — debug APK built from this source (SHA-256: `6e8a2b10a26592c6de6d34f32ff3ad3d07d670bcb3f811b861196b0e5dd91506`)
 - `app/` — Android application source
 - Gradle wrapper (`./gradlew`) and project configuration
 
@@ -14,7 +14,7 @@ A premium Kotlin/Jetpack Compose Android shell around **the unmodified official*
 
 ### Native companion shell
 - Material 3 Compose UI with dynamic Material You colour, dark/light/system choices, rounded cards, edge-to-edge layout, haptics, accessibility labels, animated tab content, bottom navigation, drawer, searchable quick actions, and a settings surface.
-- Welcome/onboarding with clear QR linking guidance. The code is shown by the official WhatsApp Web page; the user scans it using **WhatsApp on their phone** via *Linked devices*. This is the correct WhatsApp linking flow.
+- Welcome/onboarding and in-app linking guide for both official WhatsApp Web methods: **Scan QR** and **Link with phone number**. The companion does not recreate either process—it keeps the official page unmodified. For number linking, the user selects *Link with phone number* on the official page, then confirms the eight-character code from their primary WhatsApp app via *Linked devices*. No phone number or linking code enters companion storage.
 - Home dashboard with web-workspace state, last activity, download/storage summaries, shortcuts, and device-care status.
 - Native Downloads and Media tabs backed by Room. The downloads tab has search, type filters, state/progress rows, cancellation and local-record deletion. Android's system `DownloadManager` owns transfers and its standard notification.
 

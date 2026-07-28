@@ -36,6 +36,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Dialpad
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.OpenInBrowser
@@ -45,6 +47,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -56,6 +59,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +72,9 @@ import java.util.Locale
 
 private const val WHATSAPP_WEB = "https://web.whatsapp.com/"
 private const val DESKTOP_USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
+/** The companion never implements either flow; it only explains the official page's choices. */
+private enum class LinkMethod { QR_CODE, PHONE_NUMBER }
 
 /**
  * Hosts the unmodified official WhatsApp Web page. It has no JavaScript bridge, injects no scripts,
@@ -85,7 +92,8 @@ fun WebWorkspace(
     var webView by remember { mutableStateOf<WebView?>(null) }
     var loading by remember { mutableStateOf(true) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
-    var showLinkHelp by remember { mutableStateOf(true) }
+    var showLinkHelp by rememberSaveable { mutableStateOf(true) }
+    var linkMethod by rememberSaveable { mutableStateOf(LinkMethod.QR_CODE) }
     var fileCallback by remember { mutableStateOf<ValueCallback<Array<Uri>>?>(null) }
     var pendingWebPermission by remember { mutableStateOf<PermissionRequest?>(null) }
     var pendingGeoCallback by remember { mutableStateOf<GeolocationPermissions.Callback?>(null) }
@@ -226,6 +234,8 @@ fun WebWorkspace(
         if (loading) LinearProgressIndicator(Modifier.fillMaxWidth().align(Alignment.TopCenter))
         if (showLinkHelp) {
             LinkGuide(
+                method = linkMethod,
+                onMethodSelected = { linkMethod = it },
                 modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp, vertical = 12.dp),
                 onDismiss = { showLinkHelp = false }
             )
@@ -241,22 +251,54 @@ fun WebWorkspace(
 }
 
 @Composable
-private fun LinkGuide(modifier: Modifier, onDismiss: () -> Unit) = Card(
+private fun LinkGuide(
+    method: LinkMethod,
+    onMethodSelected: (LinkMethod) -> Unit,
+    modifier: Modifier,
+    onDismiss: () -> Unit
+) = Card(
     modifier = modifier,
     shape = RoundedCornerShape(20.dp),
     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
 ) {
-    Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.Top) {
-        Icon(Icons.Outlined.QrCodeScanner, null, tint = MaterialTheme.colorScheme.primary)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text("QR scanner guide", fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-            Text(
-                "The QR code is displayed by the official page below. On your phone, open WhatsApp → Linked devices → Link a device, then scan it. This app never scans or handles your WhatsApp credentials.",
-                style = MaterialTheme.typography.bodySmall
+    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                if (method == LinkMethod.QR_CODE) Icons.Outlined.QrCodeScanner else Icons.Outlined.Dialpad,
+                null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+            Spacer(Modifier.width(12.dp))
+            Text("Link an official WhatsApp Web session", Modifier.weight(1f), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+            IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Close, "Hide linking instructions") }
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = method == LinkMethod.QR_CODE,
+                onClick = { onMethodSelected(LinkMethod.QR_CODE) },
+                label = { Text("Scan QR") },
+                leadingIcon = { Icon(Icons.Outlined.QrCodeScanner, null) }
+            )
+            FilterChip(
+                selected = method == LinkMethod.PHONE_NUMBER,
+                onClick = { onMethodSelected(LinkMethod.PHONE_NUMBER) },
+                label = { Text("Phone number") },
+                leadingIcon = { Icon(Icons.Outlined.Dialpad, null) }
             )
         }
-        IconButton(onClick = onDismiss) { Icon(Icons.Outlined.Info, "Hide QR instructions") }
+        Spacer(Modifier.height(8.dp))
+        val instructions = when (method) {
+            LinkMethod.QR_CODE -> "The official page below shows the QR code. On your primary phone, open WhatsApp → Linked devices → Link a device, then scan that code."
+            LinkMethod.PHONE_NUMBER -> "On the official page below, select “Link with phone number” below the QR code. Choose your country and enter the number registered to your primary WhatsApp account. WhatsApp will show an 8-character code on this page; approve the linking prompt or use Linked devices → Link a device → Link with phone number on your primary phone, then enter that code there."
+        }
+        Text(instructions, style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "This companion never asks for, stores, sends, or verifies your phone number or linking code. Both paths are completed only by WhatsApp’s official web page and your primary WhatsApp app.",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

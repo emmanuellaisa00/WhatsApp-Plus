@@ -207,7 +207,7 @@ private fun WelcomeScreen(onContinue: () -> Unit) {
                 Spacer(Modifier.height(14.dp))
                 Text("A private, native shell for the official WhatsApp Web experience. Your conversations remain protected by WhatsApp’s own login and encryption.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(32.dp))
-                WelcomePoint(Icons.Outlined.PhoneAndroid, "Link with the official QR", "Open WhatsApp on your phone and scan the code shown by WhatsApp Web.")
+                WelcomePoint(Icons.Outlined.PhoneAndroid, "Link your phone securely", "On the official page, either scan its QR code or choose Link with phone number.")
                 WelcomePoint(Icons.Outlined.Security, "Built around your privacy", "No account credentials are collected or sent to us.")
                 WelcomePoint(Icons.Outlined.Download, "Stay organised", "Keep local downloads and companion settings in one place.")
                 Spacer(Modifier.height(32.dp))
@@ -384,7 +384,7 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
 @Composable private fun ConnectionHero(session: SessionState, onOpen: () -> Unit) = Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer), shape = RoundedCornerShape(24.dp)) {
     Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) { Icon(Icons.Outlined.Language, null, Modifier.padding(13.dp), tint = MaterialTheme.colorScheme.onPrimary) }
-        Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { Text(if (session.hasVisitedWeb) "Web workspace ready" else "Link your phone", fontWeight = FontWeight.SemiBold); Text(if (session.lastSync != null) "Last activity ${formatTime(session.lastSync)}" else "Open WhatsApp Web to scan the official QR code", style = MaterialTheme.typography.bodySmall) }
+        Spacer(Modifier.width(14.dp)); Column(Modifier.weight(1f)) { Text(if (session.hasVisitedWeb) "Web workspace ready" else "Link your phone", fontWeight = FontWeight.SemiBold); Text(if (session.lastSync != null) "Last activity ${formatTime(session.lastSync)}" else "Open WhatsApp Web to scan QR or link with phone number", style = MaterialTheme.typography.bodySmall) }
         FilledTonalButton(onClick = onOpen) { Text("Open") }
     }
 }
