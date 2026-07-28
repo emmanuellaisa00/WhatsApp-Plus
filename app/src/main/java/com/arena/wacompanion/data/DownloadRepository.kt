@@ -44,9 +44,10 @@ class DownloadRepository @Inject constructor(
         dao.observeAll() // Flow drives UI; individual rows are refreshed by receiver / app foreground.
     }
 
-    suspend fun updateFromSystem(downloadId: Long) = withContext(Dispatchers.IO) {
+    suspend fun updateFromSystem(downloadId: Long): DownloadEntity? = withContext(Dispatchers.IO) {
+        val saved = dao.byDownloadId(downloadId) ?: return@withContext null
         manager.query(DownloadManager.Query().setFilterById(downloadId)).use { cursor ->
-            if (!cursor.moveToFirst()) return@withContext
+            if (!cursor.moveToFirst()) return@withContext null
             val statusValue = cursor.getInt(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
             val status = when (statusValue) {
                 DownloadManager.STATUS_RUNNING -> DownloadStatus.RUNNING
@@ -58,6 +59,7 @@ class DownloadRepository @Inject constructor(
             val bytes = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
             val total = cursor.getLong(cursor.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
             dao.updateProgress(downloadId, status, bytes, total)
+            saved.copy(status = status, bytesDownloaded = bytes, totalBytes = total)
         }
     }
 

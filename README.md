@@ -14,6 +14,7 @@ A premium Kotlin/Jetpack Compose Android shell around **the unmodified official*
 
 ### Native companion shell
 - Material 3 Compose UI with dynamic Material You colour, dark/light/system choices, rounded cards, edge-to-edge layout, haptics, accessibility labels, animated tab content, bottom navigation, drawer, searchable quick actions, and a settings surface.
+- Android 13 adaptive launcher icon with a monochrome themed-icon layer, round launcher variant, and a dedicated white-silhouette notification icon. Native UI uses Material Symbols consistently; download-completion notifications use the companion’s own Android notification channel.
 - Welcome/onboarding and in-app linking guide for both official WhatsApp Web methods: **Scan QR** and **Link with phone number**. The companion does not recreate either process—it keeps the official page unmodified. For number linking, the user selects *Link with phone number* on the official page, then confirms the eight-character code from their primary WhatsApp app via *Linked devices*. No phone number or linking code enters companion storage.
 - Home dashboard with web-workspace state, last activity, download/storage summaries, shortcuts, and device-care status.
 - Native Downloads and Media tabs backed by Room. The downloads tab has search, type filters, state/progress rows, cancellation and local-record deletion. Android's system `DownloadManager` owns transfers and its standard notification.

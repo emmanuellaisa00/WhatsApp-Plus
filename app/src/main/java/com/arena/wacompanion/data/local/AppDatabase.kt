@@ -31,6 +31,7 @@ enum class DownloadStatus { QUEUED, RUNNING, PAUSED, COMPLETE, FAILED, CANCELLED
 interface DownloadDao {
     @Query("SELECT * FROM downloads ORDER BY createdAt DESC") fun observeAll(): Flow<List<DownloadEntity>>
     @Query("SELECT * FROM downloads WHERE id = :id") suspend fun byId(id: Long): DownloadEntity?
+    @Query("SELECT * FROM downloads WHERE downloadId = :downloadId LIMIT 1") suspend fun byDownloadId(downloadId: Long): DownloadEntity?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(item: DownloadEntity): Long
     @Query("UPDATE downloads SET status = :status, bytesDownloaded = :soFar, totalBytes = :total WHERE downloadId = :downloadId")
     suspend fun updateProgress(downloadId: Long, status: DownloadStatus, soFar: Long, total: Long)

@@ -1,12 +1,17 @@
 package com.arena.wacompanion.ui
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.compose.animation.AnimatedContent
@@ -127,6 +132,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.fragment.app.FragmentActivity
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.arena.wacompanion.data.AppSettings
@@ -424,6 +430,18 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
 
 @Composable private fun SettingsScreen(settings: AppSettings, vm: AppViewModel, onLogout: () -> Unit) {
     var themeDialog by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        vm.setNotifications(granted)
+    }
+    val setDownloadNotifications: (Boolean) -> Unit = { enabled ->
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !granted) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            vm.setNotifications(enabled)
+        }
+    }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item { Text("Settings", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold); Text("Fine-tune your companion", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { SettingHeader("Appearance") }
@@ -439,7 +457,7 @@ private fun CompanionShell(activity: FragmentActivity, settings: AppSettings, se
         item { SwitchRow("Hide downloads from gallery", "Store in companion-only folder", Icons.Outlined.FolderOpen, settings.hideDownloadsFromGallery, vm::setHideGallery) }
         item { SwitchRow("Block screenshots", "Uses Android secure screen protection", Icons.Outlined.Security, settings.blockScreenshots, vm::setBlockScreenshots) }
         item { SettingHeader("Downloads & notifications") }
-        item { SwitchRow("Download notifications", "Progress and completed file alerts", Icons.Outlined.Download, settings.notifications, vm::setNotifications) }
+        item { SwitchRow("Download notifications", "Uses a Companion notification channel and branded icon", Icons.Outlined.Download, settings.notifications, setDownloadNotifications) }
         item { PreferenceRow("Storage report", "View cache, cookies and permissions", Icons.Outlined.Storage, {}) }
         item { SettingHeader("Session") }
         item { PreferenceRow("Clear cache & cookies", "Log out from this companion", Icons.Outlined.DeleteOutline, onLogout, destructive = true) }

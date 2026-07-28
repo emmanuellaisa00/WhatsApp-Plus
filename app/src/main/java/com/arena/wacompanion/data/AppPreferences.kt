@@ -66,7 +66,8 @@ class AppPreferences @Inject constructor(@ApplicationContext private val context
             hideDownloadsFromGallery = p[Keys.hideGallery] ?: true,
             clearOnLogout = p[Keys.clearLogout] ?: true,
             blockScreenshots = p[Keys.blockScreenshots] ?: false,
-            notifications = p[Keys.notifications] ?: true
+            // On Android 13+, keep this off until the user explicitly grants notification permission.
+            notifications = p[Keys.notifications] ?: false
         )
     }
 
