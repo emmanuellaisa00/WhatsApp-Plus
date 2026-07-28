@@ -47,6 +47,17 @@ export ANDROID_HOME=/path/to/Android/Sdk
 
 The APK will be produced at `app/build/outputs/apk/debug/app-debug.apk`. The checked-in `WaCompanion-debug.apk` was built successfully with the command above.
 
+## Install the APK
+
+Use the direct `.apk` published on the project’s **Releases** page. Do **not** attempt to install a downloaded GitHub Actions artifact ZIP: extract it first, or preferably use the direct release APK.
+
+- Requires Android 6.0 (API 23) or newer.
+- Permit your browser or file manager to install unknown apps when Android asks.
+- If Android reports **“There was a problem parsing the package”**, download the APK again, ensure the filename ends in `.apk` rather than `.zip`, and check the device is running Android 6.0+.
+- If Android says an existing app conflicts with the signature, uninstall the earlier build before installing this debug-signed build.
+
+See [INSTALL.md](INSTALL.md) for full troubleshooting.
+
 ## Continuous integration
 
 `.github/workflows/android.yml` builds every push and pull request to `main` on GitHub Actions. It validates the Gradle wrapper, uses Temurin JDK 17, runs `:app:assembleDebug`, and uploads the generated debug APK as a 14-day workflow artifact. No signing key or repository secret is required for this debug build.
