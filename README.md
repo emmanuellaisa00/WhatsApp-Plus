@@ -6,7 +6,7 @@ A premium Kotlin/Jetpack Compose Android shell around **the unmodified official*
 
 ## Included deliverables
 
-- `WaCompanion-debug.apk` — debug APK built from this source (SHA-256: `6e8a2b10a26592c6de6d34f32ff3ad3d07d670bcb3f811b861196b0e5dd91506`)
+- `WaCompanion-debug.apk` — debug APK built from this source; the SHA-256 for each distributable build is published in its GitHub Release
 - `app/` — Android application source
 - Gradle wrapper (`./gradlew`) and project configuration
 
@@ -51,16 +51,16 @@ The APK will be produced at `app/build/outputs/apk/debug/app-debug.apk`. The che
 
 Use the direct `.apk` published on the project’s **Releases** page. Do **not** attempt to install a downloaded GitHub Actions artifact ZIP: extract it first, or preferably use the direct release APK.
 
-- Requires Android 6.0 (API 23) or newer.
+- Requires Android 13 (API 33) or newer.
 - Permit your browser or file manager to install unknown apps when Android asks.
-- If Android reports **“There was a problem parsing the package”**, download the APK again, ensure the filename ends in `.apk` rather than `.zip`, and check the device is running Android 6.0+.
+- If Android reports **“There was a problem parsing the package”**, download the APK again, ensure the filename ends in `.apk` rather than `.zip`, and check the device is running Android 13+.
 - If Android says an existing app conflicts with the signature, uninstall the earlier build before installing this debug-signed build.
 
 See [INSTALL.md](INSTALL.md) for full troubleshooting.
 
 ## Continuous integration
 
-`.github/workflows/android.yml` builds every push and pull request to `main` on GitHub Actions. It validates the Gradle wrapper, uses Temurin JDK 17, runs `:app:assembleDebug`, and uploads the generated debug APK as a 14-day workflow artifact. No signing key or repository secret is required for this debug build.
+`.github/workflows/android.yml` builds every push and pull request to `main` on GitHub Actions. It validates the Gradle wrapper, uses Temurin JDK 17, runs `:app:assembleDebug`, then verifies the APK ZIP integrity and Android signing scheme before uploading the generated debug APK as a 14-day workflow artifact. No signing key or repository secret is required for this debug build.
 
 ## Architecture
 

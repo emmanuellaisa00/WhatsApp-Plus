@@ -4,7 +4,7 @@
 
 1. Open the repository’s **Releases** page in a browser.
 2. Download the asset whose name ends in `.apk`, for example
-   `WaCompanion-v0.1.1-debug.apk`.
+   `WaCompanion-v0.1.2-debug.apk`.
 3. Open that downloaded `.apk` from Android’s Downloads app or file manager.
 4. When prompted, allow that browser or file manager to **install unknown apps**,
    then proceed with installation.
@@ -23,7 +23,7 @@ direct APK on the Releases page instead.
 
 1. Delete the file and download it again from the release asset. Confirm its name
    ends in `.apk`, not `.zip`, `.html`, or a partial-download extension.
-2. Confirm the device runs Android 6.0 or newer. Older Android versions cannot
+2. Confirm the device runs Android 13 or newer. Older Android versions cannot
    install this build.
 3. Ensure there is sufficient free storage, then open the APK from Downloads rather
    than a messaging app preview.
