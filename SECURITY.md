@@ -21,3 +21,7 @@ This project deliberately does not collect WhatsApp credentials or chat content.
 - Release signing material is stored only in GitHub Actions secrets and an owner-held offline backup.
 - CI validates Gradle wrapper, builds, checks APK archive integrity, and verifies Android signatures.
 - CodeQL and Dependabot are configured for ongoing source and dependency review.
+
+## Known boundary
+
+The optional app lock is a local UI access control using the device’s enrolled biometric or credential. It is not a hardware-key-gated encryption vault for the WebView session; Android sandboxing, device encryption, and the device lock remain the primary protection for data at rest. A future strict-lock mode can require authentication to unwrap local encryption keys.

@@ -4,7 +4,7 @@
 
 1. Open the repository’s **Releases** page in a browser.
 2. Download the asset whose name ends in `.apk`, for example
-   `WaCompanion-v0.2.0-android13-release.apk`.
+   `WaCompanion-v0.2.1-android13-release.apk`.
 3. Open that downloaded `.apk` from Android’s Downloads app or file manager.
 4. When prompted, allow that browser or file manager to **install unknown apps**,
    then proceed with installation.
